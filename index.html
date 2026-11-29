@@ -1009,6 +1009,8 @@ async function createGrade6EnrichmentWorkbook() {
             updateBatch.update(own.ref, {
                 title: 'Grade 6 English Enrichment Worksheet – End of First Semester',
                 fields: data.fields,
+                layoutMode: 'interactive',
+                allowedClasses: allowedClasses,
                 maxScore: data.maxScore,
                 baseMaxScore: data.baseMaxScore,
                 bonusMaxScore: data.bonusMaxScore,
