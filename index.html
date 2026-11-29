@@ -978,10 +978,28 @@ async function createGrade6EnrichmentWorkbook() {
     if (!data || data.fields.length !== 128 || data.baseMaxScore !== 128 || data.bonusMaxScore !== 372 || data.maxScore !== 500) {
         return alert('توقف الإنشاء: عدد الأسئلة أو الدرجات لا يطابق الملزمة المعتمدة.');
     }
+    // ابحث في أوراق هذا المدير عن النسخة الحالية بالعنوانين العربي والإنجليزي.
+    // هذا يحافظ على نفس document ID ورابط الطالب وسجل المحاولات.
     const existing = await firestoreDb.collection('worksheets')
-        .where('title','==','ملزمة اللغة الإنجليزية – نهاية الفصل الأول – الصف السادس').get();
+        .where('createdBy','==',firebaseCurrentUser.uid).get();
     if (!existing.empty) {
-        const own = existing.docs.find(function(d){ return d.data().createdBy === firebaseCurrentUser.uid; });
+        const acceptedTitles = [
+            'ملزمة اللغة الإنجليزية – نهاية الفصل الأول – الصف السادس',
+            'Grade 6 English Enrichment Worksheet – End of First Semester'
+        ];
+        const own = existing.docs
+            .filter(function(d){
+                const x=d.data()||{};
+                return acceptedTitles.includes(String(x.title||'').trim()) ||
+                    String(x.sourceTitle||'').includes('Modules 3+4+5') ||
+                    (x.layoutMode==='interactive' && Array.isArray(x.fields) && x.fields.length===128);
+            })
+            .sort(function(a,b){
+                const av=a.data().updatedAt||a.data().createdAt;
+                const bv=b.data().updatedAt||b.data().createdAt;
+                const at=av&&av.toMillis?av.toMillis():0, bt=bv&&bv.toMillis?bv.toMillis():0;
+                return bt-at;
+            })[0];
         if (own) {
             const oldData = own.data() || {};
             const tenantId = oldData.schoolId || firebaseProfile.licenseId || firebaseProfile.schoolId || 'global';
@@ -1462,7 +1480,9 @@ window.startStudentWorksheet = async function() {
     const startBtn=document.getElementById('stStartBtn');
     if(!cls || !name) return alert('الرجاء اختيار الصف واسم الطالب من القائمة');
     if(!/^\d{4}$/.test(pin)) return alert('أدخل الرقم السري المكوّن من 4 أرقام.');
-    if(!window.currentStudentWorksheet || !window.currentStudentWorksheet.imageUrl) return alert('لم يتم تحميل صورة ورقة العمل بعد. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+    if(!window.currentStudentWorksheet || !Array.isArray(window.currentStudentWorksheet.fields) || !window.currentStudentWorksheet.fields.length) return alert('لم يتم تحميل أسئلة ورقة العمل بعد. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+    const isInteractiveWorkbook = window.currentStudentWorksheet.layoutMode === 'interactive';
+    if(!isInteractiveWorkbook && !window.currentStudentWorksheet.imageUrl) return alert('لم يتم تحميل صورة ورقة العمل بعد. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
     const schoolId = String(window.currentStudentWorksheet.schoolId || 'global');
     const studentKey = await homeworkSha256(schoolId + '|' + cls + '|' + homeworkNormalizeName(name));
     const pinHash = await homeworkSha256(studentKey + '|' + pin);
@@ -1484,8 +1504,9 @@ window.startStudentWorksheet = async function() {
         document.getElementById('stSubmitArea').style.display='block';
         if(result.expiresAtMillis)runStudentWorksheetTimer(Number(result.expiresAtMillis));
         const img=document.getElementById('stImg');
+        const fieldsDiv=document.getElementById('stFields');
         img.onload=()=>{
-            const fieldsDiv=document.getElementById('stFields');fieldsDiv.innerHTML='';
+            fieldsDiv.innerHTML='';
             window.currentStudentWorksheet.fields.forEach(f=>{
                 const el=document.createElement('div');
                 const renderedImage=document.getElementById('stImg');
@@ -1506,7 +1527,57 @@ window.startStudentWorksheet = async function() {
             document.getElementById('stTitle').innerText='❌ تعذر عرض الصورة. تحقق من رابط الصورة وصلاحيات Firebase Storage.';
             alert('تعذر تحميل صورة الورقة. قد يكون رابط Firebase Storage غير صالح أو لا يسمح بالوصول.');
         };
-        img.src=window.currentStudentWorksheet.imageUrl;
+        if(isInteractiveWorkbook){
+            document.getElementById('stImgContainer').style.display='none';
+            fieldsDiv.style.cssText='position:static!important;display:block!important;width:100%;height:auto!important;text-align:left;direction:ltr;';
+            const groups=new Map();
+            window.currentStudentWorksheet.fields.forEach(f=>{
+                const key=f.section||'Questions';
+                if(!groups.has(key))groups.set(key,[]);
+                groups.get(key).push(f);
+            });
+            const makeSelect=(id,options,placeholder)=>{
+                const select=document.createElement('select');select.id=id;
+                select.style.cssText='width:100%;max-width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-size:15px;direction:ltr;';
+                const first=document.createElement('option');first.value='';first.textContent=placeholder||'Choose your answer';select.appendChild(first);
+                (options||[]).forEach(o=>{const op=document.createElement('option');op.value=String(o.value);op.textContent=String(o.label);select.appendChild(op);});
+                return select;
+            };
+            groups.forEach((items,section)=>{
+                const sectionBox=document.createElement('section');
+                sectionBox.style.cssText='background:#fff;border:1px solid #dbeafe;border-radius:14px;padding:14px;margin:0 0 16px;text-align:left;direction:ltr;';
+                const heading=document.createElement('h3');heading.textContent=section;heading.style.cssText='margin:0 0 12px;color:#1d4ed8;font-size:17px;';sectionBox.appendChild(heading);
+                items.forEach(f=>{
+                    const card=document.createElement('div');
+                    card.style.cssText='padding:12px;margin:9px 0;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;';
+                    const prompt=document.createElement('div');prompt.textContent=f.prompt||f.taskTitle||'Question';prompt.style.cssText='font-weight:700;line-height:1.6;margin-bottom:9px;color:#1e293b;';card.appendChild(prompt);
+                    if(f.context){
+                        const ctx=document.createElement('details');ctx.style.cssText='margin:7px 0 10px;color:#475569;';
+                        const sum=document.createElement('summary');sum.textContent='Reading passage / context';sum.style.cursor='pointer';
+                        const body=document.createElement('p');body.textContent=f.context;body.style.cssText='white-space:pre-wrap;line-height:1.7;';
+                        ctx.append(sum,body);card.appendChild(ctx);
+                    }
+                    let control;
+                    if(f.type==='choice') control=makeSelect(f.id,f.options,'Select an option');
+                    else if(f.type==='fill_blank') control=makeSelect(f.id,(f.wordBank||[]).map(o=>typeof o==='string'?{value:o,label:o}:o),'Choose a word');
+                    else if(f.type==='line_match') control=makeSelect(f.id,f.matchOptions,'Choose the matching answer');
+                    else if(f.type==='drag_order'){
+                        const count=items.filter(x=>x.type==='drag_order'&&x.taskId===f.taskId).length;
+                        control=makeSelect(f.id,Array.from({length:count},(_,i)=>({value:String(i+1),label:String(i+1)})),'Choose sentence position');
+                    } else {
+                        control=document.createElement(f.type==='long_text'?'textarea':'input');
+                        control.id=f.id;if(control.tagName==='INPUT')control.type='text';
+                        control.placeholder=f.type==='correct_verb'?'Write the corrected word':'Write your answer';
+                        control.style.cssText='box-sizing:border-box;width:100%;min-height:42px;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:15px;direction:ltr;';
+                    }
+                    card.appendChild(control);sectionBox.appendChild(card);
+                });
+                fieldsDiv.appendChild(sectionBox);
+            });
+            img.onload=null;img.onerror=null;
+        } else {
+            img.src=window.currentStudentWorksheet.imageUrl;
+        }
     } catch(error) {
         console.error('Student worksheet start error:',error);
         alert(error.message||'تعذر بدء الاختبار.');
