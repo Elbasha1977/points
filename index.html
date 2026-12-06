@@ -2246,7 +2246,7 @@ document.getElementById('upRollbackBtn').addEventListener('click',async()=>{
  const appId=document.getElementById('upAppId').value;
  const targetVersion=prompt('أدخل رقم الإصدار السابق الذي تريد استعادته (مثال 2.0.0):');
  if(targetVersion===null)return;
- if(!/^\\d+\\.\\d+\\.\\d+$/.test(targetVersion.trim())){alert('صيغة الإصدار غير صحيحة.');return;}
+ if(!/^\d+\\.\d+\\.\d+$/.test(targetVersion.trim())){alert('صيغة الإصدار غير صحيحة.');return;}
  if(!confirm('سيتم تغيير سياسة التحديث إلى الإصدار '+targetVersion+' للنسخة المحددة. هل تريد المتابعة؟'))return;
  const status=document.getElementById('upMessageStatus');
  status.textContent='جارٍ استعادة سياسة الإصدار السابق...';
@@ -2361,7 +2361,7 @@ async function addNextCustomerSection(item){
  else{grade=prompt('اكتب اسم الصف/المرحلة، مثل: السادس');if(grade===null)return;grade=grade.trim();}
  if(!grade){alert('اسم الصف مطلوب.');return;}
  const escaped=grade.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
- const re=new RegExp('^'+escaped+'(?:\\s+|[-_])(\\d+)$');
+ const re=new RegExp('^'+escaped+'(?:\\s+|[-_])(\d+)$');
  const numbers=catalog.map(x=>{const m=String(x).trim().match(re);return m?Number(m[1]):0}).filter(Number.isFinite);
  const next=(numbers.length?Math.max(...numbers):0)+1;
  const newName=grade+' '+next;
@@ -2465,7 +2465,7 @@ document.getElementById('rwMigrationCommitBtn').addEventListener('click',()=>{
   host.insertBefore(panel,host.firstChild);
   panel.querySelector('#pointsPreviewAcademicArchive').addEventListener('click',async function(){
    const schoolId=panel.querySelector('#pointsArchiveSchoolId').value.trim(),yearId=panel.querySelector('#pointsArchiveYear').value.trim(),classIds=panel.querySelector('#pointsArchiveClasses').value.split(',').map(x=>x.trim()).filter(Boolean),out=panel.querySelector('#pointsArchivePreviewOutput');
-   if(!schoolId||!/^\\d{4}-\\d{4}$/.test(yearId)){out.textContent='أدخل رمز المدرسة والعام الدراسي.';return;}
+   if(!schoolId||!/^\d{4}-\d{4}$/.test(yearId)){out.textContent='أدخل رمز المدرسة والعام الدراسي.';return;}
    this.disabled=true;out.textContent='جارٍ فحص الأعداد دون تعديل البيانات...';
    try{const fn=firebase.app().functions('us-central1').httpsCallable('previewAcademicYearArchive');const r=await fn({schoolId,yearId,classIds});out.textContent=JSON.stringify(r.data||{},null,2);}
    catch(e){out.textContent='تعذرت المعاينة: '+(e.message||e);}
@@ -2473,7 +2473,7 @@ document.getElementById('rwMigrationCommitBtn').addEventListener('click',()=>{
   });
   panel.querySelector('#pointsReopenAcademicYearStaff').addEventListener('click',async function(){
    const schoolId=panel.querySelector('#pointsReopenSchoolId').value.trim(),staffUid=panel.querySelector('#pointsReopenStaffUid').value.trim(),yearId=panel.querySelector('#pointsReopenYearId').value.trim(),out=panel.querySelector('#pointsReopenMessage');
-   if(!schoolId||!staffUid||!/^\\d{4}-\\d{4}$/.test(yearId)){out.textContent='أكمل رمز المدرسة وUID الموظف والعام الدراسي.';return;}
+   if(!schoolId||!staffUid||!/^\d{4}-\d{4}$/.test(yearId)){out.textContent='أكمل رمز المدرسة وUID الموظف والعام الدراسي.';return;}
    if(!confirm('إعادة فتح تحديث هذا الموظف؟ سيُسمح له بإرسال قوائمه مرة أخرى.'))return;
    this.disabled=true;out.textContent='جارٍ إعادة الفتح...';
    try{const fn=firebase.app().functions('us-central1').httpsCallable('reopenAcademicYearStaffUpdate');const r=await fn({schoolId,staffUid,yearId});out.textContent=r.data?.message||'تمت إعادة الفتح.';out.style.color='#047857';}
@@ -2482,7 +2482,7 @@ document.getElementById('rwMigrationCommitBtn').addEventListener('click',()=>{
   });
   panel.querySelector('button').addEventListener('click',async function(){
    const yearId=panel.querySelector('input').value.trim(),msg=panel.querySelector('#pointsAcademicYearMessage'),btn=this;
-   if(!/^\\d{4}-\\d{4}$/.test(yearId)){msg.textContent='أدخل العام بصيغة 2026-2027.';return;}
+   if(!/^\d{4}-\d{4}$/.test(yearId)){msg.textContent='أدخل العام بصيغة 2026-2027.';return;}
    const a=yearId.split('-').map(Number);if(a[1]!==a[0]+1){msg.textContent='يجب أن يكون العامان متتاليين.';return;}
    if(!confirm('تأكيد تفعيل العام '+yearId+'؟ لن يتم نقل أو حذف أي بيانات حالية.'))return;
    btn.disabled=true;msg.textContent='جارٍ التفعيل...';
