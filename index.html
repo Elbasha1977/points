@@ -2246,7 +2246,7 @@ document.getElementById('upRollbackBtn').addEventListener('click',async()=>{
  const appId=document.getElementById('upAppId').value;
  const targetVersion=prompt('أدخل رقم الإصدار السابق الذي تريد استعادته (مثال 2.0.0):');
  if(targetVersion===null)return;
- if(!/^\d+\\.\d+\\.\d+$/.test(targetVersion.trim())){alert('صيغة الإصدار غير صحيحة.');return;}
+ if(!/^\d+\.\d+\.\d+$/.test(targetVersion.trim())){alert('صيغة الإصدار غير صحيحة.');return;}
  if(!confirm('سيتم تغيير سياسة التحديث إلى الإصدار '+targetVersion+' للنسخة المحددة. هل تريد المتابعة؟'))return;
  const status=document.getElementById('upMessageStatus');
  status.textContent='جارٍ استعادة سياسة الإصدار السابق...';
