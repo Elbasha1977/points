@@ -2246,7 +2246,7 @@ document.getElementById('upRollbackBtn').addEventListener('click',async()=>{
  const appId=document.getElementById('upAppId').value;
  const targetVersion=prompt('أدخل رقم الإصدار السابق الذي تريد استعادته (مثال 2.0.0):');
  if(targetVersion===null)return;
- if(!/^\\d+\\.\\d+\\.\\d+$/.test(targetVersion.trim())){alert('صيغة الإصدار غير صحيحة.');return;}
+ if(!/^\d+\.\d+\.\d+$/.test(targetVersion.trim())){alert('صيغة الإصدار غير صحيحة.');return;}
  if(!confirm('سيتم تغيير سياسة التحديث إلى الإصدار '+targetVersion+' للنسخة المحددة. هل تريد المتابعة؟'))return;
  const status=document.getElementById('upMessageStatus');
  status.textContent='جارٍ استعادة سياسة الإصدار السابق...';
@@ -2361,7 +2361,7 @@ async function addNextCustomerSection(item){
  else{grade=prompt('اكتب اسم الصف/المرحلة، مثل: السادس');if(grade===null)return;grade=grade.trim();}
  if(!grade){alert('اسم الصف مطلوب.');return;}
  const escaped=grade.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
- const re=new RegExp('^'+escaped+'(?:\\s+|[-_])(\\d+)$');
+ const re=new RegExp('^'+escaped+'(?:\\s+|[-_])(\d+)$');
  const numbers=catalog.map(x=>{const m=String(x).trim().match(re);return m?Number(m[1]):0}).filter(Number.isFinite);
  const next=(numbers.length?Math.max(...numbers):0)+1;
  const newName=grade+' '+next;
@@ -2450,5 +2450,50 @@ document.getElementById('rwMigrationCommitBtn').addEventListener('click',()=>{
 })();
 </script>
 <script src="./grade6-enrichment-data.js"></script>
+
+<script id="points-academic-year-admin-ui">
+(function(){
+ 'use strict';
+ const ADMIN='hwPgzTQbdfUJa45G2Wwc79ANNJE2';
+ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function install(){
+  if(!firebaseCurrentUser||firebaseCurrentUser.uid!==ADMIN||document.getElementById('pointsAcademicYearAdmin'))return;
+  const host=document.querySelector('.container')||document.body;
+  const panel=document.createElement('section');panel.id='pointsAcademicYearAdmin';
+  panel.style.cssText='margin:18px auto;padding:18px;border:2px solid #d4af37;border-radius:18px;background:#fff;max-width:1400px;box-shadow:0 5px 18px #00000012';
+  panel.innerHTML='<h2 style="color:#17315f;margin-bottom:8px">📅 إدارة العام الدراسي</h2><p style="color:#475569;margin-bottom:12px">تفعيل العام الدراسي الجديد متاح للمدير العام فقط. لا يؤدي التفعيل إلى نقل أو حذف بيانات الطلاب.</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="pointsAcademicYearId" placeholder="2026-2027" value="2026-2027" style="padding:11px;border:1px solid #cbd5e1;border-radius:9px;direction:ltr"><button id="pointsActivateAcademicYear" type="button" style="padding:11px 18px;border:0;border-radius:9px;background:#17315f;color:white;font-weight:bold;cursor:pointer">تفعيل العام الدراسي</button><span id="pointsAcademicYearMessage" role="status" style="color:#475569"></span></div><hr style="margin:14px 0;border:0;border-top:1px solid #e2e8f0"><h3 style="margin-bottom:8px;color:#17315f">إعادة فتح تحديث موظف</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pointsReopenSchoolId" placeholder="رمز المدرسة" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px"><input id="pointsReopenStaffUid" placeholder="UID الموظف" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px"><input id="pointsReopenYearId" placeholder="2026-2027" value="2026-2027" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;direction:ltr"><button id="pointsReopenAcademicYearStaff" type="button" style="padding:10px 14px;border:0;border-radius:8px;background:#b45309;color:white;font-weight:bold">إعادة فتح التحديث</button><span id="pointsReopenMessage" role="status"></span></div><hr style="margin:14px 0;border:0;border-top:1px solid #e2e8f0"><h3 style="margin-bottom:8px;color:#17315f">معاينة بيانات الأرشيف (قراءة فقط)</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="pointsArchiveSchoolId" placeholder="رمز المدرسة" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px"><input id="pointsArchiveClasses" placeholder="الفصول مفصولة بفواصل" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;min-width:260px"><input id="pointsArchiveYear" placeholder="2026-2027" value="2026-2027" style="padding:10px;border:1px solid #cbd5e1;border-radius:8px;direction:ltr"><button id="pointsPreviewAcademicArchive" type="button" style="padding:10px 14px;border:0;border-radius:8px;background:#0f766e;color:white;font-weight:bold">معاينة الأعداد</button></div><pre id="pointsArchivePreviewOutput" style="white-space:pre-wrap;direction:rtl;background:#f8fafc;padding:12px;border-radius:8px;margin-top:10px;max-height:300px;overflow:auto"></pre>';
+  host.insertBefore(panel,host.firstChild);
+  panel.querySelector('#pointsPreviewAcademicArchive').addEventListener('click',async function(){
+   const schoolId=panel.querySelector('#pointsArchiveSchoolId').value.trim(),yearId=panel.querySelector('#pointsArchiveYear').value.trim(),classIds=panel.querySelector('#pointsArchiveClasses').value.split(',').map(x=>x.trim()).filter(Boolean),out=panel.querySelector('#pointsArchivePreviewOutput');
+   if(!schoolId||!/^\d{4}-\d{4}$/.test(yearId)){out.textContent='أدخل رمز المدرسة والعام الدراسي.';return;}
+   this.disabled=true;out.textContent='جارٍ فحص الأعداد دون تعديل البيانات...';
+   try{const fn=firebase.app().functions('us-central1').httpsCallable('previewAcademicYearArchive');const r=await fn({schoolId,yearId,classIds});out.textContent=JSON.stringify(r.data||{},null,2);}
+   catch(e){out.textContent='تعذرت المعاينة: '+(e.message||e);}
+   finally{this.disabled=false;}
+  });
+  panel.querySelector('#pointsReopenAcademicYearStaff').addEventListener('click',async function(){
+   const schoolId=panel.querySelector('#pointsReopenSchoolId').value.trim(),staffUid=panel.querySelector('#pointsReopenStaffUid').value.trim(),yearId=panel.querySelector('#pointsReopenYearId').value.trim(),out=panel.querySelector('#pointsReopenMessage');
+   if(!schoolId||!staffUid||!/^\d{4}-\d{4}$/.test(yearId)){out.textContent='أكمل رمز المدرسة وUID الموظف والعام الدراسي.';return;}
+   if(!confirm('إعادة فتح تحديث هذا الموظف؟ سيُسمح له بإرسال قوائمه مرة أخرى.'))return;
+   this.disabled=true;out.textContent='جارٍ إعادة الفتح...';
+   try{const fn=firebase.app().functions('us-central1').httpsCallable('reopenAcademicYearStaffUpdate');const r=await fn({schoolId,staffUid,yearId});out.textContent=r.data?.message||'تمت إعادة الفتح.';out.style.color='#047857';}
+   catch(e){out.textContent='تعذر إعادة الفتح: '+(e.message||e);out.style.color='#b91c1c';}
+   finally{this.disabled=false;}
+  });
+  panel.querySelector('button').addEventListener('click',async function(){
+   const yearId=panel.querySelector('input').value.trim(),msg=panel.querySelector('#pointsAcademicYearMessage'),btn=this;
+   if(!/^\d{4}-\d{4}$/.test(yearId)){msg.textContent='أدخل العام بصيغة 2026-2027.';return;}
+   const a=yearId.split('-').map(Number);if(a[1]!==a[0]+1){msg.textContent='يجب أن يكون العامان متتاليين.';return;}
+   if(!confirm('تأكيد تفعيل العام '+yearId+'؟ لن يتم نقل أو حذف أي بيانات حالية.'))return;
+   btn.disabled=true;msg.textContent='جارٍ التفعيل...';
+   try{const call=firebase.app().functions('us-central1').httpsCallable('activateAcademicYear');const r=await call({yearId,label:yearId});msg.textContent=(r.data&&r.data.message)||'تم التفعيل.';msg.style.color='#047857';}
+   catch(e){msg.textContent='تعذر التفعيل: '+(e.message||e);msg.style.color='#b91c1c';}
+   finally{btn.disabled=false;}
+  });
+ }
+ const timer=setInterval(()=>{try{install();if(document.getElementById('pointsAcademicYearAdmin'))clearInterval(timer);}catch(e){console.warn(e);}},800);
+})();
+</script>
+
 </body>
 </html>
