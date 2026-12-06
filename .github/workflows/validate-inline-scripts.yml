@@ -1,0 +1,52 @@
+name: Validate Manager Portal Scripts
+
+on:
+  pull_request:
+    paths:
+      - "index.html"
+      - "grade-analysis.html"
+      - ".github/workflows/validate-inline-scripts.yml"
+  push:
+    branches:
+      - "test/academic-year-manager-2026-27"
+    paths:
+      - "index.html"
+      - "grade-analysis.html"
+      - ".github/workflows/validate-inline-scripts.yml"
+
+jobs:
+  inline-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Parse inline JavaScript blocks
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          let checked = 0, failed = 0;
+          for (const file of ['index.html', 'grade-analysis.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const re = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
+            let match;
+            while ((match = re.exec(html))) {
+              const attrs = match[1] || '';
+              const body = match[2] || '';
+              if (/\bsrc\s*=/.test(attrs)) continue;
+              const typeMatch = attrs.match(/\btype\s*=\s*["']([^"']+)["']/i);
+              const type = typeMatch ? typeMatch[1].toLowerCase() : '';
+              if (type && !/(javascript|ecmascript)/.test(type)) continue;
+              try {
+                new vm.Script(body, { filename: file + ':inline-script-' + (++checked) });
+              } catch (error) {
+                failed++;
+                console.error(error.stack || error);
+              }
+            }
+          }
+          console.log('Validated inline JavaScript blocks:', checked);
+          if (failed) process.exit(1);
+          NODE
