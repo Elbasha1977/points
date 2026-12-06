@@ -2450,5 +2450,33 @@ document.getElementById('rwMigrationCommitBtn').addEventListener('click',()=>{
 })();
 </script>
 <script src="./grade6-enrichment-data.js"></script>
+
+<script id="points-academic-year-admin-ui">
+(function(){
+ 'use strict';
+ const ADMIN='hwPgzTQbdfUJa45G2Wwc79ANNJE2';
+ function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ function install(){
+  if(!firebaseCurrentUser||firebaseCurrentUser.uid!==ADMIN||document.getElementById('pointsAcademicYearAdmin'))return;
+  const host=document.querySelector('.container')||document.body;
+  const panel=document.createElement('section');panel.id='pointsAcademicYearAdmin';
+  panel.style.cssText='margin:18px auto;padding:18px;border:2px solid #d4af37;border-radius:18px;background:#fff;max-width:1400px;box-shadow:0 5px 18px #00000012';
+  panel.innerHTML='<h2 style="color:#17315f;margin-bottom:8px">📅 إدارة العام الدراسي</h2><p style="color:#475569;margin-bottom:12px">تفعيل العام الدراسي الجديد متاح للمدير العام فقط. لا يؤدي التفعيل إلى نقل أو حذف بيانات الطلاب.</p><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input id="pointsAcademicYearId" placeholder="2026-2027" value="2026-2027" style="padding:11px;border:1px solid #cbd5e1;border-radius:9px;direction:ltr"><button id="pointsActivateAcademicYear" type="button" style="padding:11px 18px;border:0;border-radius:9px;background:#17315f;color:white;font-weight:bold;cursor:pointer">تفعيل العام الدراسي</button><span id="pointsAcademicYearMessage" role="status" style="color:#475569"></span></div>';
+  host.insertBefore(panel,host.firstChild);
+  panel.querySelector('button').addEventListener('click',async function(){
+   const yearId=panel.querySelector('input').value.trim(),msg=panel.querySelector('#pointsAcademicYearMessage'),btn=this;
+   if(!/^\\d{4}-\\d{4}$/.test(yearId)){msg.textContent='أدخل العام بصيغة 2026-2027.';return;}
+   const a=yearId.split('-').map(Number);if(a[1]!==a[0]+1){msg.textContent='يجب أن يكون العامان متتاليين.';return;}
+   if(!confirm('تأكيد تفعيل العام '+yearId+'؟ لن يتم نقل أو حذف أي بيانات حالية.'))return;
+   btn.disabled=true;msg.textContent='جارٍ التفعيل...';
+   try{const call=firebase.app().functions('us-central1').httpsCallable('activateAcademicYear');const r=await call({yearId,label:yearId});msg.textContent=(r.data&&r.data.message)||'تم التفعيل.';msg.style.color='#047857';}
+   catch(e){msg.textContent='تعذر التفعيل: '+(e.message||e);msg.style.color='#b91c1c';}
+   finally{btn.disabled=false;}
+  });
+ }
+ const timer=setInterval(()=>{try{install();if(document.getElementById('pointsAcademicYearAdmin'))clearInterval(timer);}catch(e){console.warn(e);}},800);
+})();
+</script>
+
 </body>
 </html>
