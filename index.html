@@ -151,8 +151,6 @@ body { background: linear-gradient(135deg, #dbeafe, #c7d2fe); padding: 20px; min
         <button class="action-btn success" id="staffListBtn">👨‍🏫 الموظفون المعتمدون</button>
         <button class="action-btn warning" id="manualApproveBtn">➕ اعتماد يدوي</button>
         <button class="action-btn info" id="customerLicensesBtn" style="background:linear-gradient(135deg,#0f766e,#14b8a6);">🏢 العملاء والتراخيص</button>
-        <button class="action-btn warning" id="dailyChallengeAdminBtn" data-feature="dailyChallenge" onclick="window.open('daily-challenge.html','_blank','noopener')">🔥 إدارة تحدي اليوم</button>
-        <button class="action-btn warning" id="goldenQuestionAdminBtn" onclick="window.open('https://points-staff.abuhazem.com/golden-question.html','_blank','noopener')" style="background:linear-gradient(135deg,#a16207,#facc15);color:#422006">👑 إدارة Golden Question</button>
         <button class="action-btn danger" id="logoutBtn">🚪 تسجيل الخروج</button>
     </div>
 
@@ -830,25 +828,7 @@ let currentLwsFields = [];
 let currentLwsImageFile = null;
 let currentLwsImageUrl = null;
 
-// إضافة زر Live Worksheets إلى الواجهة الرئيسية برمجياً
-document.addEventListener('DOMContentLoaded', () => {
-    const buttonsGrid = document.querySelector('.buttons-grid');
-    if (buttonsGrid) {
-        const lwsBtn = document.createElement('button');
-        lwsBtn.className = 'action-btn primary';
-        lwsBtn.style.background = 'linear-gradient(135deg, #8b5cf6, #6d28d9)';
-        lwsBtn.innerHTML = '📝 Live Worksheets';
-        lwsBtn.onclick = openLiveWorksheets;
-        buttonsGrid.appendChild(lwsBtn);
-
-        const answersBtn = document.createElement('button');
-        answersBtn.className = 'action-btn success';
-        answersBtn.style.background = 'linear-gradient(135deg, #059669, #047857)';
-        answersBtn.innerHTML = '📚 إجابات الطلاب والتصحيح';
-        answersBtn.onclick = openStudentAnswers;
-        buttonsGrid.appendChild(answersBtn);
-    }
-});
+// اختصارات Live Worksheets وإجابات الطلاب غير معروضة في لوحة المدير.
 
 function openLiveWorksheets() { 
     document.getElementById('liveWorksheetsModal').style.display = 'flex'; 
