@@ -751,11 +751,11 @@ async function sendPasswordReset(uid, email) {
             return;
         }
 
-        const createLink = firebase.app().functions('us-central1').httpsCallable('generateStaffPasswordResetLink');
-        const linkResponse = await createLink({ uid });
-        const resetLink = linkResponse && linkResponse.data ? linkResponse.data.link : '';
-        if (!resetLink) throw new Error('لم يُرجع الخادم رابط تغيير كلمة المرور.');
-        window.prompt('تم إنشاء رابط آمن لتغيير كلمة مرور ' + account.email + '. انسخ الرابط وأرسله للمعلم عبر Outlook أو WhatsApp:', resetLink);
+        // إرسال رسالة إعادة التعيين مباشرة عبر Firebase Auth بعد نجاح فحص UID والبريد.
+        // هذا يرسل البريد تلقائيًا باستخدام قالب Password reset المعتمد في Firebase.
+        firebaseAuth.languageCode = 'ar';
+        await firebaseAuth.sendPasswordResetEmail(account.email);
+        alert('✅ تم إرسال رسالة تغيير كلمة المرور إلى ' + account.email + '. يرجى مراجعة البريد الوارد، وكذلك مجلد Spam أو الرسائل غير المرغوب فيها.');
     } catch (e) {
         console.error('Staff password reset failed:', { code: e && e.code || 'unknown', message: e && e.message || '' });
         const code = String(e && e.code || '');
