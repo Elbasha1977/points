@@ -751,9 +751,11 @@ async function sendPasswordReset(uid, email) {
             return;
         }
 
-        firebaseAuth.languageCode = 'ar';
-        await firebaseAuth.sendPasswordResetEmail(account.email);
-        alert('✅ تم قبول طلب إرسال رابط تغيير كلمة المرور إلى ' + account.email + '. يرجى مراجعة البريد الوارد والرسائل غير المرغوب فيها.');
+        const createLink = firebase.app().functions('us-central1').httpsCallable('generateStaffPasswordResetLink');
+        const linkResponse = await createLink({ uid });
+        const resetLink = linkResponse && linkResponse.data ? linkResponse.data.link : '';
+        if (!resetLink) throw new Error('لم يُرجع الخادم رابط تغيير كلمة المرور.');
+        window.prompt('تم إنشاء رابط آمن لتغيير كلمة مرور ' + account.email + '. انسخ الرابط وأرسله للمعلم عبر Outlook أو WhatsApp:', resetLink);
     } catch (e) {
         console.error('Staff password reset failed:', { code: e && e.code || 'unknown', message: e && e.message || '' });
         const code = String(e && e.code || '');
