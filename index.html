@@ -710,7 +710,7 @@ async function loadAllStaff() {
             container.appendChild(card);
             card.querySelector('.edit-btn').onclick = () => editStaff(doc.id, d);
             card.querySelector('.toggle-btn').onclick = () => toggleStaffActive(doc.id, d);
-            card.querySelector('.reset-btn').onclick = () => sendPasswordReset(email);
+            card.querySelector('.reset-btn').onclick = () => sendPasswordReset(doc.id, email);
             card.querySelector('.delete-staff-btn').onclick = () => deleteStaffPermanently(doc.id, email);
         });
     } catch (e) { container.innerHTML = '<div class="empty-message" style="color:red;">خطأ: ' + e.message + '</div>'; }
@@ -731,9 +731,42 @@ async function toggleStaffActive(uid, currentData) {
     try { const call=firebase.app().functions('us-central1').httpsCallable('setStaffAccountActive'); await call({uid:uid,active:!isCurrentlyActive}); alert('✅ تم تحديث حالة الموظف وتحديث عدد المقاعد في الترخيص.'); loadAllStaff(); loadStatistics(); } catch (e) { alert('تعذر تحديث الحساب: '+e.message); }
 }
 
-async function sendPasswordReset(email) {
-    if (!confirm('إرسال رابط إعادة تعيين كلمة المرور إلى ' + email + '؟')) return;
-    try { await firebaseAuth.sendPasswordResetEmail(email); alert('✅ تم إرسال الرابط'); } catch (e) { alert(e.message); }
+async function sendPasswordReset(uid, email) {
+    if (!confirm('فحص حساب الموظف ثم إرسال رابط تغيير كلمة المرور إلى ' + email + '؟')) return;
+    try {
+        const checkAccount = firebase.app().functions('us-central1').httpsCallable('checkStaffAuthAccount');
+        const checkResponse = await checkAccount({ uid });
+        const account = checkResponse && checkResponse.data ? checkResponse.data : {};
+
+        if (account.exists !== true) {
+            alert('❌ ملف الموظف موجود في POINTS، لكن حساب الدخول غير موجود في Firebase Authentication. لم يتم إرسال رابط.');
+            return;
+        }
+        if (account.disabled === true) {
+            alert('⚠️ حساب الدخول معطّل. لم يتم إرسال الرابط.');
+            return;
+        }
+        if (account.emailMatches !== true || account.uidMatches !== true) {
+            alert('⚠️ بيانات البريد أو معرّف حساب الدخول لا تطابق ملف الموظف. لم يتم إرسال الرابط حفاظًا على أمان الحساب.');
+            return;
+        }
+
+        firebaseAuth.languageCode = 'ar';
+        await firebaseAuth.sendPasswordResetEmail(account.email);
+        alert('✅ تم قبول طلب إرسال رابط تغيير كلمة المرور إلى ' + account.email + '. يرجى مراجعة البريد الوارد والرسائل غير المرغوب فيها.');
+    } catch (e) {
+        console.error('Staff password reset failed:', { code: e && e.code || 'unknown', message: e && e.message || '' });
+        const code = String(e && e.code || '');
+        if (code.includes('functions/not-found')) {
+            alert('⚠️ وظيفة فحص حساب الموظف غير متاحة بعد. تحقق من نشر وظائف Firebase.');
+        } else if (code.includes('auth/too-many-requests')) {
+            alert('⚠️ طلبات كثيرة. يرجى الانتظار قليلًا قبل المحاولة.');
+        } else if (code.includes('auth/operation-not-allowed')) {
+            alert('⚠️ خدمة إعادة تعيين كلمة المرور غير مفعّلة في Firebase Authentication.');
+        } else {
+            alert('⚠️ تعذر إرسال الرابط: ' + (e && e.message ? e.message : 'خطأ غير معروف'));
+        }
+    }
 }
 
 async function deleteStaff(uid, email) { return deleteStaffPermanently(uid, email); }
@@ -2302,7 +2335,7 @@ async function loadLicenseStaffAccounts(license,host){
    row.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;"><div><b>${safeName}</b><div style="font-size:12px;color:#64748b;direction:ltr;text-align:right;">${safeEmail}</div><div style="font-size:12px;color:#475569;margin-top:4px;">المادة: ${safeSubject} · الصفوف: ${safeClasses}</div></div><span style="height:max-content;padding:4px 10px;border-radius:20px;background:${active?'#dcfce7':'#fee2e2'};color:${active?'#166534':'#991b1b'};font-size:12px;font-weight:bold;">${active?'نشط':'موقوف'}</span></div><div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;"><button data-edit-account style="border:0;border-radius:7px;padding:7px 11px;background:#2563eb;color:white;cursor:pointer;">✏️ تعديل البيانات والصفوف</button><button data-toggle-account style="border:0;border-radius:7px;padding:7px 11px;background:${active?'#b45309':'#16a34a'};color:white;cursor:pointer;">${active?'⏸ إيقاف':'▶ تشغيل'}</button><button data-reset-account style="border:0;border-radius:7px;padding:7px 11px;background:#0f766e;color:white;cursor:pointer;">🔑 إعادة تعيين كلمة المرور</button></div>`;
    row.querySelector('[data-edit-account]').onclick=()=>editStaff(doc.id,d);
    row.querySelector('[data-toggle-account]').onclick=()=>toggleStaffActive(doc.id,d);
-   row.querySelector('[data-reset-account]').onclick=()=>sendPasswordReset(d.email||doc.id);
+   row.querySelector('[data-reset-account]').onclick=()=>sendPasswordReset(doc.id,d.email||doc.id);
    const deleteAccountButton=row.querySelector('[data-delete-account]');
    if(deleteAccountButton) deleteAccountButton.onclick=()=>deleteStaffPermanently(doc.id,d.email||doc.id);
    host.appendChild(row);
