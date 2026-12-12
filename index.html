@@ -400,23 +400,23 @@ function isAdminEmail(email) {
 }
 
 // تفعيل خانة كلمة المرور عبر النقر خمس مرات على رمز الكأس فقط.
+let adminCupUnlockClickCount = 0;
 (function setupAdminCupUnlock() {
     const cup = document.getElementById('adminCupUnlock');
     const passwordInput = document.getElementById('loginPassword');
     if (!cup || !passwordInput) return;
-    let clickCount = 0;
     cup.addEventListener('click', function () {
-        clickCount += 1;
+        adminCupUnlockClickCount += 1;
         cup.style.transform = 'scale(0.92)';
         window.setTimeout(() => { cup.style.transform = ''; }, 120);
-        if (clickCount >= 5) {
+        if (adminCupUnlockClickCount >= 5) {
             passwordInput.disabled = false;
             passwordInput.style.opacity = '1';
             passwordInput.style.cursor = 'text';
             cup.style.borderColor = '#16a34a';
             cup.style.boxShadow = '0 0 0 3px rgba(22,163,74,.15)';
             passwordInput.focus();
-            clickCount = 0;
+            adminCupUnlockClickCount = 0;
         }
     });
 })();
@@ -424,6 +424,19 @@ function isAdminEmail(email) {
 function showLogin() {
     document.getElementById('loginScreen').style.display = 'flex';
     document.getElementById('mainApp').style.display = 'none';
+    const passwordInput = document.getElementById('loginPassword');
+    if (passwordInput) {
+        passwordInput.value = '';
+        passwordInput.disabled = true;
+        passwordInput.style.opacity = '0.55';
+        passwordInput.style.cursor = 'not-allowed';
+    }
+    adminCupUnlockClickCount = 0;
+    const cup = document.getElementById('adminCupUnlock');
+    if (cup) {
+        cup.style.borderColor = '#d4af37';
+        cup.style.boxShadow = '0 3px 10px rgba(212,175,55,.22)';
+    }
 }
 
 function showMainApp() {
