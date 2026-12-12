@@ -120,7 +120,8 @@ body { background: linear-gradient(135deg, #dbeafe, #c7d2fe); padding: 20px; min
         <h2>📚 نظام النقاط والتحفيز المدرسي</h2>
         <p>لوحة المدير العام</p>
         <input type="email" id="loginEmail" placeholder="البريد الإلكتروني" dir="ltr" value="a.atia1201@education.qa">
-        <input type="password" id="loginPassword" placeholder="كلمة المرور">
+        <button type="button" id="adminCupUnlock" class="admin-cup-unlock" aria-label="تفعيل خانة كلمة المرور" title="🏆" style="display:block;margin:12px auto 8px;background:transparent;border:2px solid #d4af37;border-radius:50%;width:54px;height:54px;font-size:28px;cursor:pointer;box-shadow:0 3px 10px rgba(212,175,55,.22);">🏆</button>
+        <input type="password" id="loginPassword" placeholder="كلمة المرور" disabled autocomplete="current-password" style="opacity:.55;cursor:not-allowed;">
         <label class="remember-me">
             <input type="checkbox" id="rememberMe" checked>
             <span>🔒 تذكرني (دخول تلقائي في المرات القادمة)</span>
@@ -397,6 +398,28 @@ function isValidEmail(email) {
 function isAdminEmail(email) {
     return !!email && email.toLowerCase().endsWith('@education.qa');
 }
+
+// تفعيل خانة كلمة المرور عبر النقر خمس مرات على رمز الكأس فقط.
+(function setupAdminCupUnlock() {
+    const cup = document.getElementById('adminCupUnlock');
+    const passwordInput = document.getElementById('loginPassword');
+    if (!cup || !passwordInput) return;
+    let clickCount = 0;
+    cup.addEventListener('click', function () {
+        clickCount += 1;
+        cup.style.transform = 'scale(0.92)';
+        window.setTimeout(() => { cup.style.transform = ''; }, 120);
+        if (clickCount >= 5) {
+            passwordInput.disabled = false;
+            passwordInput.style.opacity = '1';
+            passwordInput.style.cursor = 'text';
+            cup.style.borderColor = '#16a34a';
+            cup.style.boxShadow = '0 0 0 3px rgba(22,163,74,.15)';
+            passwordInput.focus();
+            clickCount = 0;
+        }
+    });
+})();
 
 function showLogin() {
     document.getElementById('loginScreen').style.display = 'flex';
